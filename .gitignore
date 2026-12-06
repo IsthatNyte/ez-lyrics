@@ -12,3 +12,7 @@ dist/
 # Cache, logs, and private user data
 .ez_lyrics*
 *.log
+
+# Rust build artifacts
+ez_lyrics_rust/target/
+*.dll
