@@ -2371,7 +2371,7 @@
       transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
       opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
       filter 0.45s cubic-bezier(0.22, 1, 0.36, 1) !important;
-    will-change: transform, opacity, filter;
+    contain: layout style;
   }
 
   /* Depth-of-Field Distance Blur (Clears automatically when hovering lyrics) */
@@ -2416,7 +2416,7 @@
       transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1),
       color 0.14s ease,
       text-shadow 0.18s ease !important;
-    will-change: transform, color;
+    /* PERF_OPT_V2 */
   }
   .karaoke-char.singing {
     color: #ffffff !important;
@@ -2471,6 +2471,10 @@
     animation: none !important;
   }
 
+
+  /* Targeted GPU Layer Promotion (Only Active Elements) */
+  .lyric-line.active { will-change: transform; }
+  .karaoke-char.singing { will-change: transform; }
 </style>
 </head>
 <body>
@@ -3604,7 +3608,12 @@
   // Animation Loop (Ultra-Low CPU/RAM Optimized: State-Diffed DOM & Throttled Canvas)
   let localPos = 0;
   let lastWaveDrawMs = 0;
+  let cachedInterludeDots = [];
   function animFrame(nowMs) {
+    if (document.hidden) {
+      setTimeout(() => requestAnimationFrame(animFrame), 250);
+      return;
+    }
     const now = (nowMs || performance.now()) / 1000;
     if (state.is_playing) {
       localPos = Math.max(0, Math.min(state.duration, state.base_pos + (now - state.base_time)));
@@ -3706,6 +3715,7 @@
             cachedMainChars = Array.from(activeLineEl.querySelectorAll('.main-char'));
             cachedAdlibChars = Array.from(activeLineEl.querySelectorAll('.adlib-char'));
             cachedAdlibRow = activeLineEl.querySelector('.adlib-lyric-row');
+            cachedInterludeDots = activeLineEl.classList.contains('interlude-line') ? Array.from(activeLineEl.querySelectorAll('.interlude-dot')) : [];
 
             if (!userScrolling) {
               const scrollerH = lyricsScroller.clientHeight;
@@ -3729,9 +3739,8 @@
       if (activeIdx >= 0 && cachedLineItem) {
         // 1. Progressive Musical Interlude 3-Dot Wave tied to actual interlude timeline
         if (cachedLineItem.isInterlude) {
-          const activeLineEl = lyricsScroller.querySelector(`.lyric-line[data-index="${activeIdx}"]`);
-          if (activeLineEl) {
-            const dots = activeLineEl.querySelectorAll('.interlude-dot');
+          if (cachedInterludeDots.length > 0) {
+            const dots = cachedInterludeDots;
             const iDur = Math.max(0.5, (cachedLineItem.endTime || (cachedLineItem.time + 3)) - cachedLineItem.time);
             const iProg = Math.max(0, Math.min(1, (localPos - cachedLineItem.time) / iDur));
             dots.forEach((dot, dIdx) => {
@@ -4305,7 +4314,11 @@
       const targetHoverScale = it.isHovered ? 1.045 : 1.0;
       it.curHoverScale += (targetHoverScale - it.curHoverScale) * 0.18;
       const finalScale = coverPulseState.bassScale * it.curHoverScale;
-      it.stage.style.transform = `rotateX(${it.curRotX.toFixed(2)}deg) rotateY(${it.curRotY.toFixed(2)}deg) scale3d(${finalScale.toFixed(4)}, ${finalScale.toFixed(4)}, 1)`;
+      const tf = `rotateX(${it.curRotX.toFixed(2)}deg) rotateY(${it.curRotY.toFixed(2)}deg) scale3d(${finalScale.toFixed(4)}, ${finalScale.toFixed(4)}, 1)`;
+      if (it._lastTf !== tf) {
+        it._lastTf = tf;
+        it.stage.style.transform = tf;
+      }
     }
   }
 
@@ -6012,59 +6025,83 @@
     const cy = h / 2;
     const maxR = w / 2 - 1.0;
 
-    function stepFluid() {
-      orbTick += 0.045;
-      mouseDisturb *= 0.94;
+    const totalPx = w * h;
+    const distLUT = new Float32Array(totalPx);
+    const angleLUT = new Float32Array(totalPx);
+    const rimLUT = new Float32Array(totalPx);
+    const alphaLUT = new Uint8Array(totalPx);
+    for (let y = 0; y < h; y++) {
+      const dy = y - cy;
+      for (let x = 0; x < w; x++) {
+        const dx = x - cx;
+        const idx = y * w + x;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        distLUT[idx] = d;
+        if (d <= maxR) {
+          angleLUT[idx] = Math.atan2(dy, dx);
+          rimLUT[idx] = Math.pow(d / maxR, 2.6);
+          alphaLUT[idx] = Math.round(255 * Math.min(1, (maxR - d + 1.2) / 1.5));
+        } else {
+          alphaLUT[idx] = 0;
+        }
+      }
+    }
+    const aiOverlayEl = document.getElementById('aiDjOverlay');
+    let lastOrbMs = 0;
+
+    function stepFluid(nowMs) {
+      if (document.hidden || !aiOverlayEl || !aiOverlayEl.classList.contains('open')) {
+        setTimeout(() => requestAnimationFrame(stepFluid), 260);
+        return;
+      }
+      if (nowMs && (nowMs - lastOrbMs) < 32) {
+        requestAnimationFrame(stepFluid);
+        return;
+      }
+      lastOrbMs = nowMs || performance.now();
+      orbTick += 0.085;
+      mouseDisturb *= 0.90;
 
       if (shockwaveAlpha > 0.01) {
-        shockwaveRadius += 1.4;
-        shockwaveAlpha *= 0.88;
+        shockwaveRadius += 2.2;
+        shockwaveAlpha *= 0.84;
       } else {
         shockwaveAlpha = 0.0;
       }
 
-      for (let y = 0; y < h; y++) {
-        const dy = y - cy;
-        for (let x = 0; x < w; x++) {
-          const dx = x - cx;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          const idx = (y * w + x);
-          const pIdx = idx * 4;
+      const swirlSpeed = 2.4 + mouseDisturb * 3.2;
+      const t1 = orbTick * swirlSpeed;
+      const t2 = orbTick * (swirlSpeed * 0.7);
+      const hasShock = shockwaveAlpha > 0.01;
 
-          if (dist > maxR) {
-            data[pIdx + 3] = 0;
-            continue;
-          }
-
-          const angle = Math.atan2(dy, dx);
-          const swirlSpeed = 2.4 + mouseDisturb * 3.2;
-          const wave1 = Math.sin(angle * 2.0 + orbTick * swirlSpeed - dist * 0.32);
-          const wave2 = Math.cos(angle * 3.0 - orbTick * (swirlSpeed * 0.7) + dist * 0.22);
-
-          let shock = 0;
-          if (shockwaveAlpha > 0.01) {
-            const shockDist = Math.abs(dist - shockwaveRadius);
-            if (shockDist < 3.2) {
-              shock = (1.0 - shockDist / 3.2) * shockwaveAlpha * 1.8;
-            }
-          }
-
-          // Cosmic liquid dye dynamics: electric cyan + deep galactic blue + nebula emerald
-          const cyanDye = Math.max(0, Math.min(1, 0.42 + 0.58 * wave1 + shock));
-          const blueDye = Math.max(0, Math.min(1, 0.35 + 0.65 * wave2));
-          const rimGlow = Math.pow(dist / maxR, 2.6);
-
-          // Deep cosmic iris base with glowing liquid currents
-          const r = Math.round((blueDye * 25 + cyanDye * 15 + shock * 180) * (1.0 - rimGlow * 0.4));
-          const g = Math.round((cyanDye * 220 + blueDye * 75 + shock * 255) * (0.35 + rimGlow * 0.65));
-          const b = Math.round((cyanDye * 210 + blueDye * 245 + shock * 255) * (0.45 + rimGlow * 0.55));
-          const a = Math.round(255 * Math.min(1, (maxR - dist + 1.2) / 1.5));
-
-          data[pIdx] = r;
-          data[pIdx + 1] = g;
-          data[pIdx + 2] = b;
-          data[pIdx + 3] = a;
+      for (let idx = 0; idx < totalPx; idx++) {
+        const pIdx = idx << 2;
+        const a = alphaLUT[idx];
+        if (a === 0) {
+          data[pIdx + 3] = 0;
+          continue;
         }
+        const dist = distLUT[idx];
+        const angle = angleLUT[idx];
+        const wave1 = Math.sin(angle * 2.0 + t1 - dist * 0.32);
+        const wave2 = Math.cos(angle * 3.0 - t2 + dist * 0.22);
+
+        let shock = 0;
+        if (hasShock) {
+          const shockDist = Math.abs(dist - shockwaveRadius);
+          if (shockDist < 3.2) {
+            shock = (1.0 - shockDist / 3.2) * shockwaveAlpha * 1.8;
+          }
+        }
+
+        const cyanDye = Math.max(0, Math.min(1, 0.42 + 0.58 * wave1 + shock));
+        const blueDye = Math.max(0, Math.min(1, 0.35 + 0.65 * wave2));
+        const rimGlow = rimLUT[idx];
+
+        data[pIdx] = ((blueDye * 25 + cyanDye * 15 + shock * 180) * (1.0 - rimGlow * 0.4)) | 0;
+        data[pIdx + 1] = ((cyanDye * 220 + blueDye * 75 + shock * 255) * (0.35 + rimGlow * 0.65)) | 0;
+        data[pIdx + 2] = ((cyanDye * 210 + blueDye * 245 + shock * 255) * (0.45 + rimGlow * 0.55)) | 0;
+        data[pIdx + 3] = a;
       }
 
       ctx.putImageData(imgData, 0, 0);

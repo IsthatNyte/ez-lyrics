@@ -1431,73 +1431,95 @@ def insert_musical_interludes(lines, dur_sec=0.0):
             })
     return res
 
+_lyrics_mem_cache = {}
+_lyrics_cache_lock = threading.Lock()
+_LRC_LINE_RE = re.compile(r'\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)')
+
+def _fetch_lrclib_lyrics(artist, title, dur_sec=0):
+    try:
+        url = "https://lrclib.net/api/get"
+        params = {"artist_name": artist, "track_name": title}
+        if dur_sec and dur_sec > 10:
+            params["duration"] = int(dur_sec)
+        headers = {"User-Agent": "EZLyrics/3.2"}
+        r = http_session.get(url, params=params, headers=headers, timeout=3.2)
+        if r.status_code == 200:
+            synced = r.json().get("syncedLyrics")
+            if synced:
+                return parse_lrc(synced)
+    except Exception:
+        pass
+    try:
+        url = "https://lrclib.net/api/search"
+        clean_title = re.sub(r'[\(\[\{].*?[\)\]\}]', '', title).replace("#", "").strip()
+        clean_artist = artist.split(",")[0].replace("#", "").strip()
+        r = http_session.get(url, params={"q": f"{clean_title} {clean_artist}".strip()}, headers={"User-Agent": "EZLyrics/3.2"}, timeout=3.2)
+        if r.status_code == 200:
+            items = r.json()
+            if isinstance(items, list) and len(items) > 0:
+                for it in items:
+                    it_artist = str(it.get("artistName", "")).lower()
+                    it_title = str(it.get("trackName", "")).lower()
+                    it_dur = float(it.get("duration") or 0)
+                    if clean_title.lower() in it_title and (not clean_artist or clean_artist.lower() in it_artist):
+                        if not dur_sec or dur_sec <= 10 or abs(it_dur - dur_sec) < 12:
+                            if it.get("syncedLyrics"):
+                                return parse_lrc(it["syncedLyrics"])
+    except Exception:
+        pass
+    return []
+
 def fetch_synced_lyrics(artist, title, dur_sec=0, album=""):
+    cache_key = f"{str(artist).strip().lower()}::{str(title).strip().lower()}::{int(dur_sec or 0)}"
+    with _lyrics_cache_lock:
+        cached = _lyrics_mem_cache.get(cache_key)
+        if cached is not None:
+            return cached
+
     lines = []
-    res = fetch_spicy_api_v1(artist, title, dur_sec)
-    if res:
-        lines = res
+    # Race primary lyrics sources concurrently and select highest-priority valid result
+    try:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            f_spicy = pool.submit(fetch_spicy_api_v1, artist, title, dur_sec)
+            f_boidu = pool.submit(fetch_boidu_ttml, artist, title, dur_sec, album)
+            f_kugou = pool.submit(fetch_kugou_krc, artist, title, dur_sec)
+            f_lrclib = pool.submit(_fetch_lrclib_lyrics, artist, title, dur_sec)
 
-    if not lines:
-        res = fetch_boidu_ttml(artist, title, dur_sec, album)
-        if res:
-            lines = res
-
-    if not lines:
-        res = fetch_kugou_krc(artist, title, dur_sec)
-        if res:
-            lines = res
-
-    if not lines:
-        try:
-            url = "https://lrclib.net/api/get"
-            params = {"artist_name": artist, "track_name": title}
-            if dur_sec and dur_sec > 10:
-                params["duration"] = int(dur_sec)
-            headers = {"User-Agent": "EZLyrics/3.0"}
-            r = http_session.get(url, params=params, headers=headers, timeout=3.8)
-            if r.status_code == 200:
-                synced = r.json().get("syncedLyrics")
-                if synced:
-                    lines = parse_lrc(synced)
-        except Exception:
-            pass
+            for fut in (f_spicy, f_boidu, f_kugou, f_lrclib):
+                try:
+                    res = fut.result(timeout=4.6)
+                    if res:
+                        lines = res
+                        break
+                except Exception:
+                    pass
+    except Exception:
+        lines = fetch_spicy_api_v1(artist, title, dur_sec) or fetch_boidu_ttml(artist, title, dur_sec, album)
 
     if not lines:
         try:
-            url = "https://lrclib.net/api/search"
-            clean_title = re.sub(r'[\(\[\{].*?[\)\]\}]', '', title).replace("#", "").strip()
-            clean_artist = artist.split(",")[0].replace("#", "").strip()
-            r = http_session.get(url, params={"q": f"{clean_title} {clean_artist}".strip()}, headers={"User-Agent": "EZLyrics/3.0"}, timeout=3.8)
-            if r.status_code == 200:
-                items = r.json()
-                if isinstance(items, list) and len(items) > 0:
-                    for it in items:
-                        it_artist = str(it.get("artistName", "")).lower()
-                        it_title = str(it.get("trackName", "")).lower()
-                        it_dur = float(it.get("duration") or 0)
-                        if clean_title.lower() in it_title and (not clean_artist or clean_artist.lower() in it_artist):
-                            if not dur_sec or dur_sec <= 10 or abs(it_dur - dur_sec) < 12:
-                                if it.get("syncedLyrics"):
-                                    lines = parse_lrc(it["syncedLyrics"])
-                                    break
+            res = fetch_netease_lyrics(artist, title, dur_sec)
+            if res:
+                lines = res
         except Exception:
             pass
-
-    if not lines:
-        res = fetch_netease_lyrics(artist, title, dur_sec)
-        if res:
-            lines = res
 
     if lines:
         enriched = enrich_lines_with_syllables(lines)
         with_interludes = insert_musical_interludes(enriched, dur_sec)
-        return translate_and_romanize_lyrics(with_interludes)
+        final_lines = translate_and_romanize_lyrics(with_interludes)
+        with _lyrics_cache_lock:
+            if len(_lyrics_mem_cache) >= 128:
+                _lyrics_mem_cache.pop(next(iter(_lyrics_mem_cache)))
+            _lyrics_mem_cache[cache_key] = final_lines
+        return final_lines
 
     return []
 
 def parse_lrc(lrc_text):
     lines = []
-    line_regex = re.compile(r'\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)')
+    line_regex = _LRC_LINE_RE
     for raw in lrc_text.splitlines():
         raw = raw.strip()
         if not raw or raw.startswith('{"t":'):
