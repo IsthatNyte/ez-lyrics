@@ -847,97 +847,233 @@ def parse_ttml_to_spicy(ttml_xml):
             })
     return lines
 
+def _parse_spicy_syllable_list(raw_syls):
+    syls = []
+    for s in (raw_syls or []):
+        if not isinstance(s, dict):
+            continue
+        txt = str(s.get("Text", ""))
+        if not txt.strip():
+            continue
+        st = round(float(s.get("StartTime", 0.0) or 0.0), 3)
+        et = round(float(s.get("EndTime", st + 0.15) or (st + 0.15)), 3)
+        if et < st:
+            et = round(st + 0.08, 3)
+        item_dict = {
+            "Text": txt.strip(),
+            "StartTime": st,
+            "EndTime": et,
+            "IsPartOfWord": bool(s.get("IsPartOfWord", False))
+        }
+        raw_letters = s.get("Letters")
+        if isinstance(raw_letters, list) and raw_letters:
+            letters = []
+            for lt in raw_letters:
+                if not isinstance(lt, dict):
+                    continue
+                ltxt = str(lt.get("Text", ""))
+                if not ltxt:
+                    continue
+                lst = round(float(lt.get("StartTime", st) or st), 3)
+                let = round(float(lt.get("EndTime", et) or et), 3)
+                letters.append({
+                    "Text": ltxt,
+                    "StartTime": lst,
+                    "EndTime": max(round(lst + 0.03, 3), let)
+                })
+            if letters:
+                item_dict["Letters"] = letters
+        syls.append(item_dict)
+    return syls
+
 def convert_spicy_body_to_lines(body):
     if not isinstance(body, dict):
         return []
-    ltype = body.get("Type", "")
-    content = body.get("Content", [])
+    if "Body" in body and isinstance(body["Body"], dict):
+        body = body["Body"]
+    if "ttml" in body and isinstance(body["ttml"], str) and "<p" in body["ttml"]:
+        return parse_ttml_to_spicy(body["ttml"])
+    if "TTML" in body and isinstance(body["TTML"], str) and "<p" in body["TTML"]:
+        return parse_ttml_to_spicy(body["TTML"])
+
+    ltype = str(body.get("Type", "") or "").strip()
+    content = body.get("Content") or body.get("Lyrics") or []
+    if not isinstance(content, list) or not content:
+        return []
+
     lines = []
-    if ltype == "Syllable" and content:
+    if ltype == "Syllable" or (not ltype and isinstance(content[0], dict) and ("Lead" in content[0] or "Syllables" in content[0])):
         for item in content:
-            lead = item.get("Lead") or {}
-            raw_syls = lead.get("Syllables") or []
-            syls = []
-            for s in raw_syls:
-                txt = str(s.get("Text", "")).strip()
-                if txt:
-                    syls.append({
-                        "Text": txt,
-                        "StartTime": round(float(s.get("StartTime", 0.0)), 3),
-                        "EndTime": round(float(s.get("EndTime", 0.0)), 3),
-                        "IsPartOfWord": bool(s.get("IsPartOfWord", False))
-                    })
-            bg_groups = item.get("Background") or []
+            if not isinstance(item, dict):
+                continue
+            item_type = str(item.get("Type", "") or "")
+            if item_type == "MusicalInterlude" or item.get("IsInterlude"):
+                st = round(float(item.get("StartTime", 0.0) or 0.0), 3)
+                et = round(float(item.get("EndTime", st + 3.5) or (st + 3.5)), 3)
+                lines.append({
+                    "time": st,
+                    "endTime": max(round(st + 1.0, 3), et),
+                    "text": "• • •",
+                    "isInterlude": True,
+                    "OppositeAligned": bool(item.get("OppositeAligned", False)),
+                    "Syllables": [],
+                    "Background": [],
+                    "lyricType": "Syllable"
+                })
+                continue
+
+            lead = item.get("Lead")
+            if isinstance(lead, dict):
+                raw_syls = lead.get("Syllables") or []
+            else:
+                lead = {}
+                raw_syls = item.get("Syllables") or []
+            syls = _parse_spicy_syllable_list(raw_syls)
+
+            bg_raw = item.get("Background") or []
             bg_syls = []
-            for bg_g in bg_groups:
-                for bs in (bg_g.get("Syllables") or []):
-                    btxt = str(bs.get("Text", "")).strip()
-                    if btxt:
-                        bg_syls.append({
-                            "Text": btxt,
-                            "StartTime": round(float(bs.get("StartTime", 0.0)), 3),
-                            "EndTime": round(float(bs.get("EndTime", 0.0)), 3),
-                            "IsPartOfWord": bool(bs.get("IsPartOfWord", False))
-                        })
-            start_t = float(lead.get("StartTime", syls[0]["StartTime"] if syls else 0.0))
-            end_t = float(lead.get("EndTime", syls[-1]["EndTime"] if syls else start_t + 4.0))
+            if isinstance(bg_raw, list):
+                for bg_g in bg_raw:
+                    if isinstance(bg_g, dict) and "Syllables" in bg_g:
+                        bg_syls.extend(_parse_spicy_syllable_list(bg_g.get("Syllables") or []))
+                    elif isinstance(bg_g, dict) and "Text" in bg_g:
+                        bg_syls.extend(_parse_spicy_syllable_list([bg_g]))
+
+            start_t = float(lead.get("StartTime", item.get("StartTime", syls[0]["StartTime"] if syls else (bg_syls[0]["StartTime"] if bg_syls else 0.0))))
+            end_t = float(lead.get("EndTime", item.get("EndTime", syls[-1]["EndTime"] if syls else (bg_syls[-1]["EndTime"] if bg_syls else start_t + 4.0))))
             full_text = "".join(s["Text"] + ("" if s["IsPartOfWord"] else " ") for s in syls).strip()
             bg_text = "".join(s["Text"] + ("" if s["IsPartOfWord"] else " ") for s in bg_syls).strip()
             if bg_text and not bg_text.startswith("("):
                 bg_text = f"({bg_text})"
             combined = f"{full_text} {bg_text}".strip()
             if combined:
-                lines.append({
+                entry = {
                     "time": round(start_t, 3),
                     "endTime": round(max(start_t + 0.4, end_t), 3),
                     "text": combined,
                     "OppositeAligned": bool(item.get("OppositeAligned", False)),
                     "Syllables": syls,
-                    "Background": bg_syls
-                })
-    elif ltype == "Line" and content:
+                    "Background": bg_syls,
+                    "lyricType": "Syllable"
+                }
+                rom = item.get("Romanized") or item.get("Pronunciation") or lead.get("Romanized")
+                trans = item.get("Translation") or lead.get("Translation")
+                if rom:
+                    entry["rom"] = str(rom).strip()
+                if trans:
+                    entry["trans"] = str(trans).strip()
+                lines.append(entry)
+    elif ltype == "Line":
         raw_lrc_items = []
         for item in content:
+            if not isinstance(item, dict):
+                continue
+            item_type = str(item.get("Type", "") or "")
+            if item_type == "MusicalInterlude" or item.get("IsInterlude"):
+                st = round(float(item.get("StartTime", 0.0) or 0.0), 3)
+                et = round(float(item.get("EndTime", st + 3.5) or (st + 3.5)), 3)
+                raw_lrc_items.append({
+                    "time": st,
+                    "endTime": max(round(st + 1.0, 3), et),
+                    "text": "• • •",
+                    "isInterlude": True,
+                    "OppositeAligned": bool(item.get("OppositeAligned", False))
+                })
+                continue
             txt = str(item.get("Text", "")).strip()
             if txt:
-                st = float(item.get("StartTime", 0.0))
-                et = float(item.get("EndTime", st + 4.0))
-                raw_lrc_items.append({
+                st = float(item.get("StartTime", 0.0) or 0.0)
+                et = float(item.get("EndTime", st + 4.0) or (st + 4.0))
+                entry = {
                     "time": round(st, 3),
                     "endTime": round(max(st + 0.4, et), 3),
                     "text": txt,
-                    "OppositeAligned": bool(item.get("OppositeAligned", False))
-                })
+                    "OppositeAligned": bool(item.get("OppositeAligned", False)),
+                    "lyricType": "Line"
+                }
+                if item.get("Romanized"):
+                    entry["rom"] = str(item.get("Romanized")).strip()
+                if item.get("Translation"):
+                    entry["trans"] = str(item.get("Translation")).strip()
+                raw_lrc_items.append(entry)
         return enrich_lines_with_syllables(raw_lrc_items)
+    elif ltype == "Static":
+        for idx, item in enumerate(content):
+            txt = str(item.get("Text", "") if isinstance(item, dict) else item).strip()
+            if txt:
+                lines.append({
+                    "time": round(idx * 3.0, 3),
+                    "endTime": round((idx + 1) * 3.0, 3),
+                    "text": txt,
+                    "OppositeAligned": False,
+                    "Syllables": [],
+                    "Background": [],
+                    "isStatic": True,
+                    "lyricType": "Static"
+                })
     return lines
 
-def fetch_spicy_api_v1(artist, title, dur_sec):
+def fetch_spicy_api_v1(artist, title, dur_sec, track_id=""):
     cfg = load_user_config()
     api_key = cfg.get("spicy_api_key", "").strip() or os.environ.get("SPICY_LYRICS_API_KEY", "").strip()
-    if not api_key:
-        return []
+    if not track_id:
+        with state_lock:
+            track_id = str(app_state.get("track_id", "") or "").strip()
+
     headers = {
-        "Authorization": f"Bearer {api_key}",
-        "User-Agent": "EZLyrics/3.0"
+        "User-Agent": "EZLyrics/3.2 (SpicyLyrics-Compatible)",
+        "Accept": "application/json"
     }
-    try:
-        params = {"title": title, "artist": artist, "limit": 5}
-        if dur_sec and dur_sec > 10:
-            params["duration"] = round(float(dur_sec), 2)
-        r = http_session.get("https://api.spicylyrics.org/v1/tracks/search", params=params, headers=headers, timeout=4.0)
-        if r.status_code == 200:
-            results = r.json().get("Body", {}).get("results", [])
-            if results:
-                track_id = results[0].get("id")
-                if track_id:
-                    r2 = http_session.get(f"https://api.spicylyrics.org/v1/lyrics/{track_id}", headers=headers, timeout=4.5)
-                    if r2.status_code == 200:
-                        body = r2.json().get("Body", {})
-                        parsed = convert_spicy_body_to_lines(body)
-                        if parsed:
-                            return parsed
-    except Exception:
-        pass
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+        headers["X-API-Key"] = api_key
+
+    # 1. Direct Spicy Lyrics lookup by Spotify track ID when available
+    if track_id and len(track_id) >= 10:
+        for url in [
+            f"https://api.spicylyrics.org/v1/lyrics/{track_id}",
+            f"https://api.spicylyrics.org/lyrics/{track_id}"
+        ]:
+            try:
+                r = http_session.get(url, headers=headers, timeout=3.8)
+                if r.status_code == 200:
+                    data = r.json()
+                    parsed = convert_spicy_body_to_lines(data)
+                    if parsed:
+                        return parsed
+            except Exception:
+                pass
+
+    # 2. Search Spicy Lyrics v1 API when API key is configured
+    if api_key:
+        try:
+            params = {"title": title, "artist": artist, "limit": 5}
+            if dur_sec and dur_sec > 10:
+                params["duration"] = round(float(dur_sec), 2)
+            r = http_session.get("https://api.spicylyrics.org/v1/tracks/search", params=params, headers=headers, timeout=4.0)
+            if r.status_code == 200:
+                payload = r.json()
+                results = payload.get("Body", {}).get("results", []) if isinstance(payload, dict) else []
+                if results:
+                    best_id = results[0].get("id")
+                    if dur_sec and dur_sec > 10:
+                        best_diff = 9999.0
+                        for res_item in results:
+                            rid = res_item.get("id")
+                            rdur = float(res_item.get("duration") or res_item.get("Duration") or 0)
+                            if rid and rdur > 0:
+                                diff = abs(rdur - float(dur_sec))
+                                if diff < best_diff:
+                                    best_diff = diff
+                                    best_id = rid
+                    if best_id:
+                        r2 = http_session.get(f"https://api.spicylyrics.org/v1/lyrics/{best_id}", headers=headers, timeout=4.2)
+                        if r2.status_code == 200:
+                            parsed = convert_spicy_body_to_lines(r2.json())
+                            if parsed:
+                                return parsed
+        except Exception:
+            pass
     return []
 
 def fetch_boidu_ttml(artist, title, dur_sec=0, album=""):
@@ -2359,6 +2495,11 @@ class WebBridge:
 
         synced_live = execute_real_spotify_playlist_mutation("remove", playlist_id, tid)
         return {"ok": True, "synced_live": synced_live, "playlist_id": playlist_id, "track": track_sig}
+
+    def get_spicy_api_key(self):
+        cfg = load_user_config()
+        k = str(cfg.get('spicy_api_key', '') or '').strip()
+        return {'has_key': bool(k), 'masked': (k[:4] + '••••' + k[-4:]) if len(k) > 8 else ('••••' if k else '')}
 
     def set_spicy_api_key(self, key_str):
         cfg = load_user_config()

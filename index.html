@@ -2114,6 +2114,363 @@
     display: none !important;
   }
 
+
+  /* ============================================================================
+     UNIFIED DESIGN SYSTEM + AUTHENTIC SPICY LYRICS CUSTOM ANIMATIONS
+     ============================================================================ */
+  :root {
+    --ui-surface: rgba(14, 15, 22, 0.88);
+    --ui-surface-elevated: rgba(22, 24, 34, 0.94);
+    --ui-surface-hover: rgba(255, 255, 255, 0.10);
+    --ui-surface-active: rgba(255, 255, 255, 0.16);
+    --ui-border: rgba(255, 255, 255, 0.13);
+    --ui-border-strong: rgba(255, 255, 255, 0.24);
+    --ui-text: rgba(255, 255, 255, 0.94);
+    --ui-text-muted: rgba(255, 255, 255, 0.54);
+    --ui-accent: var(--album-dominant, #1db954);
+    --ui-shadow: 0 20px 48px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    --ui-radius: 16px;
+    --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  /* 1. Unified Clean Dark Frosted Glass Surfaces Across ALL Overlays & Dropdowns */
+  .smooth-dropdown,
+  #addPartDropdown,
+  #variationsDropdown,
+  #playlistDropdown,
+  .recent-songs-popup,
+  .liquid-modal-overlay,
+  .extra-widget-card,
+  .ezdj-drawer,
+  #standaloneSearchModal,
+  #standalonePlaylistsModal {
+    background: var(--ui-surface) !important;
+    backdrop-filter: blur(34px) saturate(185%) !important;
+    -webkit-backdrop-filter: blur(34px) saturate(185%) !important;
+    border: 1px solid var(--ui-border) !important;
+    border-radius: var(--ui-radius) !important;
+    box-shadow: var(--ui-shadow) !important;
+    color: var(--ui-text) !important;
+    font-family: var(--ui-font) !important;
+  }
+
+  .smooth-dropdown {
+    padding: 8px !important;
+    gap: 3px !important;
+    min-width: 196px !important;
+  }
+
+  /* 2. Match EZDJ Pill & Circle Button to Dark Obsidian Glass */
+  .ezdj-pill,
+  .ezdj-circle-btn {
+    background: var(--ui-surface) !important;
+    backdrop-filter: blur(34px) saturate(185%) !important;
+    -webkit-backdrop-filter: blur(34px) saturate(185%) !important;
+    border: 1px solid var(--ui-border-strong) !important;
+    box-shadow: var(--ui-shadow) !important;
+    color: var(--ui-text) !important;
+  }
+  .ezdj-pill:focus-within {
+    border-color: var(--ui-accent) !important;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--ui-accent), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  }
+  .ezdj-circle-btn:hover {
+    background: var(--ui-surface-elevated) !important;
+    border-color: var(--ui-accent) !important;
+  }
+  .ezdj-divider {
+    background: var(--ui-border) !important;
+  }
+  .ezdj-input {
+    font-family: var(--ui-font) !important;
+    color: var(--ui-text) !important;
+    font-size: 13px !important;
+  }
+  .ezdj-input::placeholder {
+    color: var(--ui-text-muted) !important;
+  }
+
+  /* 3. Consistent Headers, Rows, Badges, Pills & Toast */
+  .dropdown-header {
+    font-family: var(--ui-font) !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.08em !important;
+    color: var(--ui-text-muted) !important;
+    padding: 5px 8px 8px 8px !important;
+    border-bottom: 1px solid var(--ui-border) !important;
+    margin-bottom: 4px !important;
+  }
+  .dropdown-header span:first-child {
+    color: var(--ui-text) !important;
+    letter-spacing: 0.04em !important;
+  }
+
+  .dropdown-item,
+  .playlist-item-row {
+    font-family: var(--ui-font) !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    color: var(--ui-text) !important;
+    padding: 8px 10px !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    gap: 9px !important;
+    transition: background 0.16s ease, border-color 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease !important;
+  }
+  .dropdown-item:hover,
+  .playlist-item-row:hover {
+    background: var(--ui-surface-hover) !important;
+    border-color: var(--ui-border) !important;
+    color: #ffffff !important;
+    transform: translateX(2px) !important;
+  }
+  .dropdown-item.selected {
+    background: var(--ui-surface-active) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: #ffffff !important;
+  }
+  .dropdown-item .badge,
+  .playlist-action-badge {
+    font-family: var(--ui-font) !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    padding: 2px 7px !important;
+    border-radius: 6px !important;
+    background: rgba(255, 255, 255, 0.09) !important;
+    border: 1px solid var(--ui-border) !important;
+    color: var(--ui-text-muted) !important;
+  }
+  .dropdown-item:hover .badge,
+  .playlist-item-row:hover .playlist-action-badge,
+  .dropdown-item.selected .badge {
+    background: rgba(255, 255, 255, 0.16) !important;
+    color: #ffffff !important;
+    border-color: var(--ui-border-strong) !important;
+  }
+
+  .recent-song-item {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid var(--ui-border) !important;
+    border-radius: 12px !important;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+  .recent-song-item:hover {
+    background: var(--ui-surface-hover) !important;
+    border-color: var(--ui-border-strong) !important;
+    transform: translateX(3px) !important;
+  }
+
+  .extra-widget-pill {
+    font-family: var(--ui-font) !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    padding: 4px 10px !important;
+    border-radius: 8px !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid var(--ui-border) !important;
+    color: var(--ui-text) !important;
+    cursor: pointer !important;
+    transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease !important;
+  }
+  .extra-widget-pill:hover {
+    background: rgba(255, 255, 255, 0.16) !important;
+    border-color: var(--ui-border-strong) !important;
+    color: #ffffff !important;
+  }
+
+  /* 4. Clean Dark Native Selects, Options, Inputs & Sliders */
+  .studio-row {
+    font-family: var(--ui-font) !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    color: var(--ui-text) !important;
+    padding: 2px 2px !important;
+  }
+  .studio-input,
+  select.studio-input,
+  input.studio-input {
+    font-family: var(--ui-font) !important;
+    background: rgba(255, 255, 255, 0.07) !important;
+    border: 1px solid var(--ui-border) !important;
+    border-radius: 9px !important;
+    padding: 6px 10px !important;
+    color: var(--ui-text) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    outline: none !important;
+    color-scheme: dark !important;
+    transition: border-color 0.18s ease, background 0.18s ease !important;
+  }
+  .studio-input:hover,
+  select.studio-input:hover {
+    background: rgba(255, 255, 255, 0.11) !important;
+    border-color: var(--ui-border-strong) !important;
+  }
+  .studio-input:focus,
+  select.studio-input:focus {
+    background: rgba(255, 255, 255, 0.12) !important;
+    border-color: var(--ui-accent) !important;
+  }
+  .studio-input::placeholder {
+    color: var(--ui-text-muted) !important;
+  }
+  select.studio-input option {
+    background-color: #13151f !important;
+    color: #f3f5fa !important;
+    font-weight: 600 !important;
+  }
+  input[type="range"] {
+    accent-color: var(--ui-accent) !important;
+    cursor: pointer !important;
+  }
+
+  .ez-toast {
+    background: var(--ui-surface-elevated) !important;
+    border: 1px solid var(--ui-border-strong) !important;
+    color: var(--ui-text) !important;
+    font-family: var(--ui-font) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    box-shadow: var(--ui-shadow) !important;
+  }
+
+  /* 5. Clean Slim Custom Scrollbars Across All Scrollable Overlays */
+  .smooth-dropdown::-webkit-scrollbar,
+  .recent-songs-list::-webkit-scrollbar,
+  .liquid-modal-overlay::-webkit-scrollbar,
+  #standaloneSearchModal ::-webkit-scrollbar,
+  #standalonePlaylistsModal ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  .smooth-dropdown::-webkit-scrollbar-track,
+  .recent-songs-list::-webkit-scrollbar-track,
+  .liquid-modal-overlay::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .smooth-dropdown::-webkit-scrollbar-thumb,
+  .recent-songs-list::-webkit-scrollbar-thumb,
+  .liquid-modal-overlay::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+  }
+  .smooth-dropdown::-webkit-scrollbar-thumb:hover,
+  .recent-songs-list::-webkit-scrollbar-thumb:hover,
+  .liquid-modal-overlay::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.34);
+  }
+
+  /* ============================================================================
+     6. AUTHENTIC SPICY LYRICS CUSTOM ANIMATIONS (DEPTH BLUR, SPRING SWEEP, MELISMA)
+     ============================================================================ */
+  .lyric-line {
+    transition:
+      transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      filter 0.45s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    will-change: transform, opacity, filter;
+  }
+
+  /* Depth-of-Field Distance Blur (Clears automatically when hovering lyrics) */
+  body.spicy-blur-on .lyric-line[data-dist="1"] {
+    filter: blur(0.65px);
+    opacity: 0.58;
+  }
+  body.spicy-blur-on .lyric-line[data-dist="2"] {
+    filter: blur(1.4px);
+    opacity: 0.42;
+  }
+  body.spicy-blur-on .lyric-line[data-dist="far"] {
+    filter: blur(2.3px);
+    opacity: 0.28;
+  }
+  body.spicy-blur-on .lyrics-scroller:hover .lyric-line,
+  body.spicy-blur-on .lyric-line.active,
+  body.spicy-blur-on .lyric-line.static-line {
+    filter: blur(0px) !important;
+  }
+  body.spicy-blur-on .lyrics-scroller:hover .lyric-line:not(.active) {
+    opacity: 0.76;
+  }
+  .lyric-line.static-line {
+    opacity: 0.88 !important;
+    color: rgba(255, 255, 255, 0.88) !important;
+  }
+  .lyric-line.static-line .karaoke-char {
+    color: rgba(255, 255, 255, 0.88) !important;
+  }
+
+  /* Continuous Spicy Lyrics Syllable/Letter Sweep + Spring Lift + Held-Note Glow */
+  .karaoke-char {
+    --char-p: 0;
+    --char-glow: 0;
+    --char-y: 0px;
+    --char-scale: 1;
+    display: inline-block;
+    color: rgba(255, 255, 255, 0.30);
+    transform: translate3d(0, var(--char-y), 0) scale(var(--char-scale));
+    transition:
+      transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1),
+      color 0.14s ease,
+      text-shadow 0.18s ease !important;
+    will-change: transform, color;
+  }
+  .karaoke-char.singing {
+    color: #ffffff !important;
+    transform: translate3d(0, var(--char-y, -4px), 0) scale(var(--char-scale, 1.12)) !important;
+    text-shadow:
+      0 0 calc(10px + var(--char-glow, 0.6) * 16px) rgba(255, 255, 255, 0.92),
+      0 0 calc(20px + var(--char-glow, 0.6) * 24px) var(--ui-accent) !important;
+  }
+  .karaoke-char.long-note.singing {
+    text-shadow:
+      0 0 calc(14px + var(--char-glow, 0.8) * 22px) rgba(255, 255, 255, 1),
+      0 0 calc(28px + var(--char-glow, 0.8) * 32px) var(--ui-accent) !important;
+  }
+  .karaoke-char.lit {
+    transform: translate3d(0, 0px, 0) scale(1) !important;
+    color: #ffffff !important;
+    text-shadow: 0 0 11px rgba(255, 255, 255, 0.55) !important;
+  }
+
+  /* Smooth Collapsible Spicy Lyrics Background Vocals */
+  .adlib-lyric-row {
+    max-height: 0px;
+    overflow: visible;
+    margin-top: 0px !important;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.94);
+    filter: blur(6px);
+    transition:
+      max-height 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+      margin-top 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.38s ease,
+      transform 0.46s cubic-bezier(0.34, 1.56, 0.64, 1),
+      filter 0.38s ease !important;
+  }
+  .adlib-lyric-row.revealed {
+    max-height: 96px !important;
+    margin-top: 5px !important;
+    opacity: 0.92 !important;
+    transform: translateY(0px) scale(1) !important;
+    filter: blur(0px) !important;
+  }
+
+  /* Authentic Progressive Musical Interlude Dots */
+  .interlude-line .interlude-dot {
+    font-size: 24px !important;
+    color: rgba(255, 255, 255, 0.25) !important;
+    transform: scale(0.82);
+    animation: none !important;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.22s ease, text-shadow 0.22s ease !important;
+  }
+  .interlude-line.active .interlude-dot {
+    animation: none !important;
+  }
+
 </style>
 </head>
 <body>
@@ -2513,6 +2870,23 @@
       <span>Sub-lines</span>
       <button class="extra-widget-pill" id="studioSublineBtn" onclick="cycleSublineMode(event)">Mode: OFF</button>
     </div>
+
+    <div class="studio-row">
+      <span>Blur Focus</span>
+      <button class="extra-widget-pill" id="studioBlurFocusBtn" onclick="toggleSpicyBlurFocus(event)">Blur: ON</button>
+    </div>
+
+    <div class="studio-row" style="flex-direction:column;align-items:stretch;gap:6px;border-top:1px solid var(--ui-border);padding-top:9px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span>Spicy Lyrics API Key</span>
+        <span id="spicyKeyStatus" style="font-size:10.5px;color:var(--ui-text-muted);">Optional</span>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <input type="password" class="studio-input" id="spicyApiKeyInput" placeholder="Paste Spicy Lyrics API key..." style="flex:1;" />
+        <button class="extra-widget-pill" onclick="saveSpicyApiKeyUI()">Save</button>
+      </div>
+    </div>
+
 
     <div style="border-top:1px solid rgba(255,255,255,0.14);padding-top:9px;display:flex;flex-direction:column;gap:7px;">
       <div style="display:flex;align-items:center;justify-content:space-between;">
@@ -3291,6 +3665,8 @@
           const adlib = el.querySelector('.adlib-lyric-row');
           const opp = el.classList.contains('opposite') ? ' opposite' : '';
           const intCls = isInterlude ? ' interlude-line' : '';
+          const dist = Math.abs(idx - activeIdx);
+          el.dataset.dist = dist === 0 ? '0' : (dist === 1 ? '1' : (dist === 2 ? '2' : 'far'));
           if (idx < activeIdx) {
             el.className = 'lyric-line sung' + intCls + opp;
             if (adlib) adlib.classList.add('revealed');
@@ -3349,58 +3725,97 @@
         }
       }
 
-      // Animate Cached Characters using Spicy Lyrics syllable/char timestamps (Only touch DOM when state changes!)
+      // Animate Cached Characters using Authentic Spicy Lyrics Continuous Spring & Melisma Physics
       if (activeIdx >= 0 && cachedLineItem) {
-        for (let cIdx = 0; cIdx < cachedMainChars.length; cIdx++) {
-          const charEl = cachedMainChars[cIdx];
-          const nextState = localPos >= charEl._tEnd ? 2 : (localPos >= charEl._tStart ? 1 : 0);
-          if (charEl._state !== nextState) {
-            charEl._state = nextState;
-            if (nextState === 2) {
-              charEl.classList.remove('singing');
-              charEl.classList.add('lit');
-            } else if (nextState === 1) {
-              charEl.classList.remove('lit');
-              charEl.classList.add('singing');
-            } else {
-              charEl.classList.remove('singing', 'lit');
-            }
+        // 1. Progressive Musical Interlude 3-Dot Wave tied to actual interlude timeline
+        if (cachedLineItem.isInterlude) {
+          const activeLineEl = lyricsScroller.querySelector(`.lyric-line[data-index="${activeIdx}"]`);
+          if (activeLineEl) {
+            const dots = activeLineEl.querySelectorAll('.interlude-dot');
+            const iDur = Math.max(0.5, (cachedLineItem.endTime || (cachedLineItem.time + 3)) - cachedLineItem.time);
+            const iProg = Math.max(0, Math.min(1, (localPos - cachedLineItem.time) / iDur));
+            dots.forEach((dot, dIdx) => {
+              const segStart = dIdx / 3;
+              const segProg = Math.max(0, Math.min(1, (iProg - segStart) * 3));
+              const pulse = segProg > 0 ? Math.sin(localPos * 4.2 - dIdx * 0.9) * 0.14 : 0;
+              const sc = 0.82 + segProg * 0.46 + pulse;
+              const lift = -(segProg * 4.5 + Math.max(0, pulse) * 8);
+              const alpha = 0.25 + segProg * 0.75;
+              dot.style.color = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+              dot.style.transform = `translate3d(0, ${lift.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
+              dot.style.textShadow = segProg > 0.15
+                ? `0 0 ${(10 + segProg * 14).toFixed(0)}px rgba(255,255,255,${(0.4 + segProg * 0.55).toFixed(2)}), 0 0 22px var(--ui-accent)`
+                : 'none';
+            });
           }
-        }
-
-        if (cachedAdlibChars.length > 0 && cachedAdlibRow) {
-          const revealTime = cachedAdlibRow._revealTime || (cachedLineItem.time + (cachedLineItem.endTime - cachedLineItem.time) * 0.42);
-          if (localPos >= revealTime) {
-            if (!cachedAdlibRow._isRev) {
-              cachedAdlibRow._isRev = true;
-              cachedAdlibRow.classList.add('revealed');
-            }
-            for (let cIdx = 0; cIdx < cachedAdlibChars.length; cIdx++) {
-              const charEl = cachedAdlibChars[cIdx];
+        } else {
+          const animateCharList = (chars) => {
+            for (let cIdx = 0; cIdx < chars.length; cIdx++) {
+              const charEl = chars[cIdx];
               const nextState = localPos >= charEl._tEnd ? 2 : (localPos >= charEl._tStart ? 1 : 0);
               if (charEl._state !== nextState) {
                 charEl._state = nextState;
                 if (nextState === 2) {
                   charEl.classList.remove('singing');
                   charEl.classList.add('lit');
+                  charEl.style.setProperty('--char-y', '0px');
+                  charEl.style.setProperty('--char-scale', '1');
+                  charEl.style.setProperty('--char-glow', '0.2');
                 } else if (nextState === 1) {
                   charEl.classList.remove('lit');
                   charEl.classList.add('singing');
                 } else {
                   charEl.classList.remove('singing', 'lit');
+                  charEl.style.setProperty('--char-y', '0px');
+                  charEl.style.setProperty('--char-scale', '1');
+                  charEl.style.setProperty('--char-glow', '0');
+                }
+              }
+              if (nextState === 1) {
+                const cDur = Math.max(0.03, charEl._tEnd - charEl._tStart);
+                const p = Math.max(0, Math.min(1, (localPos - charEl._tStart) / cDur));
+                const arc = Math.sin(p * Math.PI);
+                if (charEl._isLong) {
+                  const shimmer = Math.sin(localPos * 7.5 + (charEl._lIdx || 0) * 0.55) * 1.4;
+                  const liftY = -(3.2 + arc * 3.8 + shimmer);
+                  const sc = 1.04 + arc * 0.14;
+                  charEl.style.setProperty('--char-y', liftY.toFixed(2) + 'px');
+                  charEl.style.setProperty('--char-scale', sc.toFixed(3));
+                  charEl.style.setProperty('--char-glow', (0.55 + arc * 0.45).toFixed(2));
+                } else {
+                  const liftY = -(1.5 + arc * 4.2);
+                  const sc = 1.03 + arc * 0.15;
+                  charEl.style.setProperty('--char-y', liftY.toFixed(2) + 'px');
+                  charEl.style.setProperty('--char-scale', sc.toFixed(3));
+                  charEl.style.setProperty('--char-glow', (0.4 + arc * 0.6).toFixed(2));
                 }
               }
             }
-          } else {
-            if (cachedAdlibRow._isRev) {
-              cachedAdlibRow._isRev = false;
-              cachedAdlibRow.classList.remove('revealed');
-            }
-            for (let cIdx = 0; cIdx < cachedAdlibChars.length; cIdx++) {
-              const charEl = cachedAdlibChars[cIdx];
-              if (charEl._state !== 0) {
-                charEl._state = 0;
-                charEl.classList.remove('singing', 'lit');
+          };
+
+          animateCharList(cachedMainChars);
+
+          if (cachedAdlibChars.length > 0 && cachedAdlibRow) {
+            const revealTime = cachedAdlibRow._revealTime || (cachedLineItem.time + (cachedLineItem.endTime - cachedLineItem.time) * 0.42);
+            if (localPos >= revealTime) {
+              if (!cachedAdlibRow._isRev) {
+                cachedAdlibRow._isRev = true;
+                cachedAdlibRow.classList.add('revealed');
+              }
+              animateCharList(cachedAdlibChars);
+            } else {
+              if (cachedAdlibRow._isRev) {
+                cachedAdlibRow._isRev = false;
+                cachedAdlibRow.classList.remove('revealed');
+              }
+              for (let cIdx = 0; cIdx < cachedAdlibChars.length; cIdx++) {
+                const charEl = cachedAdlibChars[cIdx];
+                if (charEl._state !== 0) {
+                  charEl._state = 0;
+                  charEl.classList.remove('singing', 'lit');
+                  charEl.style.setProperty('--char-y', '0px');
+                  charEl.style.setProperty('--char-scale', '1');
+                }
               }
             }
           }
@@ -3638,16 +4053,32 @@
           const sStart = typeof syl.StartTime === 'number' ? syl.StartTime : startT;
           const sEnd = typeof syl.EndTime === 'number' ? Math.max(sStart + 0.04, syl.EndTime) : endT;
           const sDur = Math.max(0.04, sEnd - sStart);
-          const chars = Array.from(sText);
+          const isLongNote = sDur >= 0.72;
 
-          chars.forEach((ch, cIdx) => {
-            const sp = document.createElement('span');
-            sp.className = 'karaoke-char ' + charClass;
-            sp.textContent = ch;
-            sp._tStart = sStart + (cIdx / Math.max(1, chars.length)) * sDur;
-            sp._tEnd = sStart + ((cIdx + 1) / Math.max(1, chars.length)) * sDur;
-            currentWordSpan.appendChild(sp);
-          });
+          if (Array.isArray(syl.Letters) && syl.Letters.length > 0) {
+            syl.Letters.forEach((lt, lIdx) => {
+              const sp = document.createElement('span');
+              sp.className = 'karaoke-char ' + charClass + (isLongNote ? ' long-note' : '');
+              sp.textContent = lt.Text || '';
+              sp._tStart = typeof lt.StartTime === 'number' ? lt.StartTime : sStart;
+              sp._tEnd = typeof lt.EndTime === 'number' ? Math.max(sp._tStart + 0.03, lt.EndTime) : sEnd;
+              sp._isLong = isLongNote;
+              sp._lIdx = lIdx;
+              currentWordSpan.appendChild(sp);
+            });
+          } else {
+            const chars = Array.from(sText);
+            chars.forEach((ch, cIdx) => {
+              const sp = document.createElement('span');
+              sp.className = 'karaoke-char ' + charClass + (isLongNote ? ' long-note' : '');
+              sp.textContent = ch;
+              sp._tStart = sStart + (cIdx / Math.max(1, chars.length)) * sDur;
+              sp._tEnd = sStart + ((cIdx + 1) / Math.max(1, chars.length)) * sDur;
+              sp._isLong = isLongNote;
+              sp._lIdx = cIdx;
+              currentWordSpan.appendChild(sp);
+            });
+          }
 
           if (!syl.IsPartOfWord && sIdx < syllables.length - 1) {
             const spaceSpan = document.createElement('span');
@@ -3671,13 +4102,15 @@
           const wSpan = document.createElement('span');
           wSpan.className = 'spicy-word';
           const chars = Array.from(w);
-          chars.forEach(ch => {
+          chars.forEach((ch, cIdx) => {
             const sp = document.createElement('span');
             sp.className = 'karaoke-char ' + charClass;
             sp.textContent = ch === ' ' ? '\u00A0' : ch;
             const chDur = (1 / totalChars) * dur;
             sp._tStart = curT;
             sp._tEnd = curT + chDur;
+            sp._isLong = false;
+            sp._lIdx = cIdx;
             curT += chDur;
             wSpan.appendChild(sp);
           });
@@ -3706,7 +4139,7 @@
           return;
         }
 
-        lineDiv.className = 'lyric-line' + oppCls;
+        lineDiv.className = 'lyric-line' + oppCls + (item.isStatic ? ' static-line' : '');
 
         const lineStart = typeof item.time === 'number' ? item.time : 0;
         const lineEnd = typeof item.endTime === 'number' ? item.endTime : (lineStart + 3.0);
@@ -5370,6 +5803,45 @@
   }
 
   // Secret Button 5: Custom Theme & Font Studio + Shareable Layout Presets
+
+  // Authentic Spicy Lyrics Depth-of-Field Blur Toggle & API Key Manager
+  let isSpicyBlurEnabled = true;
+  document.body.classList.add('spicy-blur-on');
+
+  function toggleSpicyBlurFocus(e) {
+    if (e) e.stopPropagation();
+    isSpicyBlurEnabled = !isSpicyBlurEnabled;
+    document.body.classList.toggle('spicy-blur-on', isSpicyBlurEnabled);
+    const btn = document.getElementById('studioBlurFocusBtn');
+    if (btn) btn.textContent = isSpicyBlurEnabled ? 'Blur: ON' : 'Blur: OFF';
+    showEzToast(isSpicyBlurEnabled ? 'Spicy Blur Focus ON' : 'Spicy Blur Focus OFF');
+  }
+
+  function refreshSpicyApiKeyStatus() {
+    if (window.pywebview && window.pywebview.api && window.pywebview.api.get_spicy_api_key) {
+      window.pywebview.api.get_spicy_api_key().then(res => {
+        const st = document.getElementById('spicyKeyStatus');
+        if (st && res) {
+          st.textContent = res.has_key ? ('Saved (' + res.masked + ')') : 'Optional';
+          st.style.color = res.has_key ? 'var(--ui-accent)' : 'var(--ui-text-muted)';
+        }
+      }).catch(() => {});
+    }
+  }
+
+  function saveSpicyApiKeyUI() {
+    const inp = document.getElementById('spicyApiKeyInput');
+    if (!inp) return;
+    const val = inp.value.trim();
+    if (window.pywebview && window.pywebview.api && window.pywebview.api.set_spicy_api_key) {
+      window.pywebview.api.set_spicy_api_key(val).then(() => {
+        inp.value = '';
+        refreshSpicyApiKeyStatus();
+        showEzToast(val ? 'Spicy Lyrics API Key Saved' : 'Spicy Lyrics API Key Cleared');
+      }).catch(() => {});
+    }
+  }
+
   function toggleThemeStudio(e) {
     if (e) e.stopPropagation();
     playPopSound();
